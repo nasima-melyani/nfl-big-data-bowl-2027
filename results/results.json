@@ -1,0 +1,462 @@
+{
+  "cohort": {
+    "eligible_plays": 43162,
+    "rookie_plays": 21071,
+    "excluded_game_ids": [
+      2023100108
+    ]
+  },
+  "combine": {
+    "n_sensor": 128,
+    "n_official": 128,
+    "pearson_forty_vs_sensor": -0.9227212860550214,
+    "unique_sensor_variance_pct": 14.858542826096738
+  },
+  "y1": {
+    "reliability": 0.9282624971832726,
+    "reliability_players": 96,
+    "players": 96,
+    "routes": 20919
+  },
+  "y2": {
+    "reliability": 0.8153553847482511,
+    "reliability_players": 87,
+    "players": 87
+  },
+  "h1": {
+    "n": 86,
+    "outcome": "peak_adj",
+    "units": "yd/s per yd/s",
+    "predictors": [
+      "sensor_peak",
+      "forty",
+      "draft_pick",
+      "undrafted"
+    ],
+    "beta": 0.4737882073843002,
+    "se": 0.19374675842495429,
+    "t": 2.4453994029934543,
+    "p_value_raw": 0.016637260954820394,
+    "bootstrap": {
+      "estimate": 0.4737882073843002,
+      "ci_low": 0.0867367329734338,
+      "ci_high": 0.8717902285562776,
+      "bootstrap_sd": 0.19848158781531153
+    },
+    "vif_sensor_peak": 7.8383418627158985,
+    "minimum_detectable_effect": 0.5427980544606561,
+    "r2": 0.5303615407490337,
+    "nested_test": {
+      "f": 5.97997825232042,
+      "p_value": 0.016637260848200847,
+      "partial_r2": 0.06875120427109198,
+      "r2_reduced": 0.4956895929370084,
+      "r2_full": 0.5303615407490337
+    },
+    "ridge_beta": 0.4513338235975821,
+    "coefficients": {
+      "intercept": -2.628633306969948,
+      "sensor_peak": 0.4737882073843002,
+      "forty": -0.5898710153582729,
+      "draft_pick": 0.0006376064559670547,
+      "undrafted": -0.10837934057479742
+    },
+    "leave_one_class_out": [
+      {
+        "held_out_class": 2023,
+        "n_train": 55,
+        "n_test": 31,
+        "beta_without_this_class": 0.4582030355588571,
+        "spearman_pred_vs_actual": 0.6463709677419355
+      },
+      {
+        "held_out_class": 2024,
+        "n_train": 56,
+        "n_test": 30,
+        "beta_without_this_class": 0.48104489100728054,
+        "spearman_pred_vs_actual": 0.6947719688542825
+      },
+      {
+        "held_out_class": 2025,
+        "n_train": 61,
+        "n_test": 25,
+        "beta_without_this_class": 0.4074535132691586,
+        "spearman_pred_vs_actual": 0.6900000000000001
+      }
+    ],
+    "draft_classes": {
+      "2023": 31,
+      "2024": 30,
+      "2025": 25
+    }
+  },
+  "h2": {
+    "n": 78,
+    "outcome": "cushion_adj",
+    "units": "yd per yd/s",
+    "predictors": [
+      "sensor_peak",
+      "forty",
+      "draft_pick",
+      "undrafted",
+      "share_zone",
+      "share_slot",
+      "mean_yards_to_go"
+    ],
+    "beta": 0.6207606290110178,
+    "se": 0.47089741856923384,
+    "t": 1.3182502271877505,
+    "p_value_raw": 0.19171727470608524,
+    "bootstrap": {
+      "estimate": 0.6207606290110178,
+      "ci_low": -0.25631771912791673,
+      "ci_high": 1.5413078220382044,
+      "bootstrap_sd": 0.45590151633605824
+    },
+    "vif_sensor_peak": 8.209568979226653,
+    "minimum_detectable_effect": 1.3192592471111206,
+    "r2": 0.23503370063566342,
+    "nested_test": {
+      "f": 1.7377836606930317,
+      "p_value": 0.19171727480552514,
+      "partial_r2": 0.024224105792178353,
+      "r2_reduced": 0.21604304440686117,
+      "r2_full": 0.23503370063566342
+    },
+    "ridge_beta": 0.525327938097185,
+    "coefficients": {
+      "intercept": -17.28614577862054,
+      "sensor_peak": 0.6207606290110178,
+      "forty": 1.5595432667921176,
+      "draft_pick": -0.00032280151962782444,
+      "undrafted": 0.1454288345449937,
+      "share_zone": 2.2147362166786575,
+      "share_slot": 1.5358878028244851,
+      "mean_yards_to_go": 0.14177823445786866
+    },
+    "leave_one_class_out": [
+      {
+        "held_out_class": 2023,
+        "n_train": 48,
+        "n_test": 30,
+        "beta_without_this_class": 0.9617838902116298,
+        "spearman_pred_vs_actual": 0.07630700778642936
+      },
+      {
+        "held_out_class": 2024,
+        "n_train": 51,
+        "n_test": 27,
+        "beta_without_this_class": 0.27230829000656526,
+        "spearman_pred_vs_actual": 0.29120879120879123
+      },
+      {
+        "held_out_class": 2025,
+        "n_train": 57,
+        "n_test": 21,
+        "beta_without_this_class": 0.4843601506646679,
+        "spearman_pred_vs_actual": 0.574025974025974
+      }
+    ],
+    "draft_classes": {
+      "2023": 30,
+      "2024": 27,
+      "2025": 21
+    }
+  },
+  "holm": {
+    "h1": {
+      "p_value": 0.016637260954820394,
+      "threshold": 0.025,
+      "rejected": true
+    },
+    "h2": {
+      "p_value": 0.19171727470608524,
+      "threshold": 0.05,
+      "rejected": false
+    }
+  },
+  "sensitivity_h1_no_draft": {
+    "n": 86,
+    "outcome": "peak_adj",
+    "units": "yd/s per yd/s",
+    "predictors": [
+      "sensor_peak",
+      "forty"
+    ],
+    "beta": 0.4775730428622205,
+    "se": 0.1864048332344313,
+    "t": 2.562020708237767,
+    "p_value_raw": 0.012213425459303793,
+    "bootstrap": {
+      "estimate": 0.4775730428622205,
+      "ci_low": 0.13078439840626915,
+      "ci_high": 0.8356044145964493,
+      "bootstrap_sd": 0.17961525357123453
+    },
+    "vif_sensor_peak": 7.2426598088926415,
+    "minimum_detectable_effect": 0.5222290253743957,
+    "r2": 0.5179098137131353,
+    "nested_test": {
+      "f": 6.563950109622019,
+      "p_value": 0.012213425458142812,
+      "partial_r2": 0.07328785858136065,
+      "r2_reduced": 0.47978432056704645,
+      "r2_full": 0.5179098137131353
+    },
+    "ridge_beta": 0.4552250612191589,
+    "coefficients": {
+      "intercept": -2.836680554804057,
+      "sensor_peak": 0.4775730428622205,
+      "forty": -0.5356912533407011
+    },
+    "leave_one_class_out": [
+      {
+        "held_out_class": 2023,
+        "n_train": 55,
+        "n_test": 31,
+        "beta_without_this_class": 0.4415423721337187,
+        "spearman_pred_vs_actual": 0.6173387096774193
+      },
+      {
+        "held_out_class": 2024,
+        "n_train": 56,
+        "n_test": 30,
+        "beta_without_this_class": 0.4872754883371533,
+        "spearman_pred_vs_actual": 0.7539488320355952
+      },
+      {
+        "held_out_class": 2025,
+        "n_train": 61,
+        "n_test": 25,
+        "beta_without_this_class": 0.4256394409604602,
+        "spearman_pred_vs_actual": 0.696923076923077
+      }
+    ],
+    "draft_classes": {
+      "2023": 31,
+      "2024": 30,
+      "2025": 25
+    }
+  },
+  "sensitivity_h2_no_draft": {
+    "n": 78,
+    "outcome": "cushion_adj",
+    "units": "yd per yd/s",
+    "predictors": [
+      "sensor_peak",
+      "forty",
+      "share_zone",
+      "share_slot",
+      "mean_yards_to_go"
+    ],
+    "beta": 0.6607566708102446,
+    "se": 0.45190556619432815,
+    "t": 1.4621565217147745,
+    "p_value_raw": 0.14804959945293844,
+    "bootstrap": {
+      "estimate": 0.6607566708102446,
+      "ci_low": -0.12526611457715006,
+      "ci_high": 1.488200646419425,
+      "bootstrap_sd": 0.4092205045072272
+    },
+    "vif_sensor_peak": 7.755699745251081,
+    "minimum_detectable_effect": 1.2660519542330013,
+    "r2": 0.232958450389547,
+    "nested_test": {
+      "f": 2.1379016939218682,
+      "p_value": 0.14804959945958968,
+      "partial_r2": 0.02883682495828099,
+      "r2_reduced": 0.21018262499759355,
+      "r2_full": 0.232958450389547
+    },
+    "ridge_beta": 0.5630180981725728,
+    "coefficients": {
+      "intercept": -18.491592392004865,
+      "sensor_peak": 0.6607566708102446,
+      "forty": 1.709132672835724,
+      "share_zone": 2.114777837014008,
+      "share_slot": 1.5389047551064226,
+      "mean_yards_to_go": 0.15670468960960104
+    },
+    "leave_one_class_out": [
+      {
+        "held_out_class": 2023,
+        "n_train": 48,
+        "n_test": 30,
+        "beta_without_this_class": 1.0345292985443277,
+        "spearman_pred_vs_actual": 0.11679644048943269
+      },
+      {
+        "held_out_class": 2024,
+        "n_train": 51,
+        "n_test": 27,
+        "beta_without_this_class": 0.3366482395502457,
+        "spearman_pred_vs_actual": 0.2905982905982906
+      },
+      {
+        "held_out_class": 2025,
+        "n_train": 57,
+        "n_test": 21,
+        "beta_without_this_class": 0.5143694919578843,
+        "spearman_pred_vs_actual": 0.5987012987012986
+      }
+    ],
+    "draft_classes": {
+      "2023": 30,
+      "2024": 27,
+      "2025": 21
+    }
+  },
+  "placebo_short_pass": {
+    "n": 73,
+    "outcome": "cushion_adj",
+    "units": "yd per yd/s",
+    "predictors": [
+      "sensor_peak",
+      "forty",
+      "draft_pick",
+      "undrafted",
+      "share_zone",
+      "share_slot",
+      "mean_yards_to_go"
+    ],
+    "beta": 0.7005383635838589,
+    "se": 0.513388418718796,
+    "t": 1.364538696319078,
+    "p_value_raw": 0.1771036472647653,
+    "bootstrap": {
+      "estimate": 0.7005383635838589,
+      "ci_low": -0.276031484588485,
+      "ci_high": 1.7913003232670035,
+      "bootstrap_sd": 0.52447590234463
+    },
+    "vif_sensor_peak": 7.565576895692008,
+    "minimum_detectable_effect": 1.43830140503297,
+    "r2": 0.23444616061489099,
+    "nested_test": {
+      "f": 1.8619658539981825,
+      "p_value": 0.17710364723655272,
+      "partial_r2": 0.02784790770382115,
+      "r2_reduced": 0.21251638971747122,
+      "r2_full": 0.23444616061489099
+    },
+    "ridge_beta": 0.6041754730624855,
+    "coefficients": {
+      "intercept": -17.485735363300044,
+      "sensor_peak": 0.7005383635838589,
+      "forty": 1.39358373298187,
+      "draft_pick": -7.807433012996245e-05,
+      "undrafted": 0.26147361872238406,
+      "share_zone": 2.0314581075500637,
+      "share_slot": 1.4669123394172516,
+      "mean_yards_to_go": 0.16501463353790602
+    },
+    "leave_one_class_out": [
+      {
+        "held_out_class": 2023,
+        "n_train": 47,
+        "n_test": 26,
+        "beta_without_this_class": 1.152200212257322,
+        "spearman_pred_vs_actual": 0.050940170940170934
+      },
+      {
+        "held_out_class": 2024,
+        "n_train": 47,
+        "n_test": 26,
+        "beta_without_this_class": 0.14309650575924635,
+        "spearman_pred_vs_actual": 0.2622222222222222
+      },
+      {
+        "held_out_class": 2025,
+        "n_train": 52,
+        "n_test": 21,
+        "beta_without_this_class": 0.6254120967570784,
+        "spearman_pred_vs_actual": 0.5597402597402598
+      }
+    ],
+    "draft_classes": {
+      "2023": 26,
+      "2024": 26,
+      "2025": 21
+    }
+  },
+  "secondary_seasons_2_3": {
+    "n": 53,
+    "outcome": "cushion_adj",
+    "units": "yd per yd/s",
+    "predictors": [
+      "sensor_peak",
+      "forty",
+      "draft_pick",
+      "undrafted",
+      "share_zone",
+      "share_slot",
+      "mean_yards_to_go"
+    ],
+    "beta": -0.2743082501519874,
+    "se": 0.3753086274674081,
+    "t": -0.7308871421449228,
+    "p_value_raw": 0.46863674972955094,
+    "bootstrap": {
+      "estimate": -0.2743082501519874,
+      "ci_low": -1.0272091288527943,
+      "ci_high": 0.5091609937865013,
+      "bootstrap_sd": 0.39305409369400507
+    },
+    "vif_sensor_peak": 7.08127678465437,
+    "minimum_detectable_effect": 1.0514591029429574,
+    "r2": 0.2313467720458039,
+    "nested_test": {
+      "f": 0.534196014465628,
+      "p_value": 0.46863674976560854,
+      "partial_r2": 0.011731754620108385,
+      "r2_reduced": 0.22222207224848678,
+      "r2_full": 0.2313467720458039
+    },
+    "ridge_beta": -0.2150512610121004,
+    "coefficients": {
+      "intercept": 5.665239634497497,
+      "sensor_peak": -0.2743082501519874,
+      "forty": -0.9695279220924407,
+      "draft_pick": -0.0005134836079120908,
+      "undrafted": 0.2196887397058886,
+      "share_zone": 2.787255582639863,
+      "share_slot": 1.129779605768344,
+      "mean_yards_to_go": -0.06351045331719787
+    },
+    "leave_one_class_out": [
+      {
+        "held_out_class": 2023,
+        "n_train": 23,
+        "n_test": 30,
+        "beta_without_this_class": -0.07015701505583227,
+        "spearman_pred_vs_actual": -0.02202447163515017
+      },
+      {
+        "held_out_class": 2024,
+        "n_train": 30,
+        "n_test": 23,
+        "beta_without_this_class": -0.4162042910011596,
+        "spearman_pred_vs_actual": 0.022727272727272724
+      }
+    ],
+    "draft_classes": {
+      "2023": 30,
+      "2024": 23
+    }
+  },
+  "total_seconds": 248.8,
+  "timings_s": {
+    "1. Cohort and exclusions": 16.5,
+    "2. Combine predictors": 8.1,
+    "3. Y1 game peak speed from tracking": 209.5,
+    "4. Y2 pre-snap cushion": 0.1,
+    "5. Player-level table": 0.0,
+    "6. Confirmatory hypotheses": 4.9,
+    "7. Sensitivity 1: without draft position": 4.5,
+    "8. Placebo on short passes": 2.6,
+    "9. Secondary: seasons 2 and 3": 2.5
+  },
+  "random_seed": 20261216,
+  "generated_at": "2026-12-16T13:29:09"
+}
