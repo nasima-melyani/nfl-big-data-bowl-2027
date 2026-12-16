@@ -55,6 +55,8 @@ H2_CONTROLS: tuple[str, ...] = ("forty", "draft_pick", "undrafted", "share_zone"
                                 "share_slot", "mean_yards_to_go")
 UNDRAFTED_PICK: float = 300.0          # stand-in rank for undrafted players, flagged separately
 TRACKING_COLUMNS: tuple[str, ...] = ("game_id", "play_id", "nfl_id", "time", "x", "y", "s", "event")
+RUN_LOG: str = os.environ.get("NFL_RUN_LOG", "/kaggle/working/confirmatory.log")
+TOTAL_STEPS: int = 9
 
 
 # ----------------------------------------------------------------------------- reporting
@@ -65,9 +67,14 @@ class Report:
     lines: list[str] = field(default_factory=list)
     data: dict[str, Any] = field(default_factory=dict)
     timings: dict[str, float] = field(default_factory=dict)
+    started: float = field(default_factory=time.perf_counter)
+    step_index: int = 0
 
     def line(self, *parts: Any) -> None:
-        """Print a line and keep it for the text report.
+        """Print a line, keep it for the report, and append it to the run log.
+
+        The log is flushed on every line, so a run that crashes halfway still leaves a
+        complete record of what it had done.
 
         Args:
             *parts: Values joined with spaces.
@@ -75,6 +82,33 @@ class Report:
         msg = " ".join(str(p) for p in parts)
         print(msg, flush=True)
         self.lines.append(msg)
+        try:
+            os.makedirs(os.path.dirname(RUN_LOG) or ".", exist_ok=True)
+            with open(RUN_LOG, "a", encoding="utf-8") as fh:
+                fh.write(f"{datetime.now():%H:%M:%S}  {msg}\n")
+        except OSError:
+            pass                                    # logging must never stop the run
+
+    def log(self, *parts: Any) -> None:
+        """Write a progress line, indented and stamped with the elapsed time.
+
+        Args:
+            *parts: Values joined with spaces.
+        """
+        elapsed = time.perf_counter() - self.started
+        self.line(f"      [{elapsed:6.1f}s]", *parts)
+
+    def timing_summary(self) -> None:
+        """Print how long every step took, longest first."""
+        if not self.timings:
+            return
+        total = sum(self.timings.values())
+        self.line("\nSTEP TIMINGS / DUREE DE CHAQUE ETAPE")
+        for label, seconds in sorted(self.timings.items(), key=lambda kv: -kv[1]):
+            share = seconds / total * 100 if total else 0.0
+            bar = "#" * max(1, round(share / 4))
+            self.line(f"  {label:42s} {seconds:7.1f} s  {share:5.1f}%  {bar}")
+        self.line(f"  {'TOTAL':42s} {total:7.1f} s")
 
     def put(self, path: str, value: Any) -> None:
         """Store a value in the JSON tree at a dotted path.
@@ -112,13 +146,24 @@ def timed(rep: Report, label: str) -> Iterator[None]:
         Control to the body of the with block.
     """
     start = time.perf_counter()
-    rep.line(f"[START] {label} | started at {datetime.now():%H:%M:%S}")
+    rep.step_index += 1
+    rep.line(f"\n[START {rep.step_index}/{TOTAL_STEPS}] {label}"
+             f" | {datetime.now():%H:%M:%S}"
+             f" | {start - rep.started:.1f} s depuis le debut")
+    failed = False
     try:
         yield
+    except Exception as exc:                        # noqa: BLE001 - the log must record it
+        failed = True
+        rep.line(f"[FAIL  {rep.step_index}/{TOTAL_STEPS}] {label} | {type(exc).__name__}: {exc}")
+        raise
     finally:
         elapsed = time.perf_counter() - start
         rep.timings[label] = round(elapsed, 1)
-        rep.line(f"[END]   {label} | finished in {elapsed:.1f} s")
+        if not failed:
+            rep.line(f"[END   {rep.step_index}/{TOTAL_STEPS}] {label}"
+                     f" | duree {elapsed:.1f} s"
+                     f" | total {time.perf_counter() - rep.started:.1f} s")
 
 
 def _json_default(obj: Any) -> Any:
@@ -264,8 +309,10 @@ def game_peak_speed(root: str, play_keys: set[tuple[int, int, int]], rep: Report
     for season in SEASONS:
         path = os.path.join(root, f"game_tracking_{season}.csv")
         if not os.path.exists(path):
-            rep.line(f"  tracking {season}: file absent, skipped")
+            rep.log(f"tracking {season}: file absent, skipped")
             continue
+        size_mb = os.path.getsize(path) / 1e6
+        rep.log(f"tracking {season}: reading {size_mb:,.0f} MB in chunks of {CHUNK_ROWS:,} rows")
         start, kept, read = time.perf_counter(), 0, 0
         available = [c for c in TRACKING_COLUMNS if c in pd.read_csv(path, nrows=1).columns]
         for i, chunk in enumerate(pd.read_csv(path, usecols=available, chunksize=CHUNK_ROWS)):
@@ -275,16 +322,22 @@ def game_peak_speed(root: str, play_keys: set[tuple[int, int, int]], rep: Report
                 frames.append(chunk)
                 kept += len(chunk)
             if i and i % PROGRESS_EVERY_CHUNKS == 0:
-                rep.line(f"    {season}: {read:,} rows read, {kept:,} kept, {time.perf_counter() - start:.0f} s")
-        rep.line(f"  tracking {season}: {read:,} rows read, {kept:,} kept in {time.perf_counter() - start:.0f} s")
+                rate = read / max(1e-9, time.perf_counter() - start)
+                rep.log(f"tracking {season}: {read:,} rows read, {kept:,} kept, {rate:,.0f} rows/s")
+        rep.log(f"tracking {season}: done, {read:,} rows read, {kept:,} kept"
+                f" in {time.perf_counter() - start:.1f} s")
 
+    rep.log(f"concatenating {len(frames)} chunks")
     track = pd.concat(frames, ignore_index=True)
     del frames
     keys = ["game_id", "play_id", "nfl_id"]
+    rep.log(f"restricting {len(track):,} rows to the {len(play_keys):,} eligible routes")
     index = pd.MultiIndex.from_tuples(sorted(play_keys), names=keys)
     track = track.set_index(keys).loc[track.set_index(keys).index.intersection(index)].reset_index()
+    rep.log(f"parsing timestamps on {len(track):,} rows")
     track["time"] = pd.to_datetime(track.time, format="ISO8601")
 
+    rep.log("locating the snap and applying the clean-route rules")
     snaps = track[track.event == "ball_snap"].groupby(keys).time.nunique()
     single = set(map(tuple, snaps[snaps == 1].index.to_frame().to_numpy()))
     t0 = track[track.event == "ball_snap"].groupby(keys).time.min().rename("t0").reset_index()
@@ -532,10 +585,13 @@ def run_hypothesis(rep: Report, label: str, frame: pd.DataFrame, outcome: str,
     frame = frame.dropna(subset=[outcome] + predictors).copy()
     y = frame[outcome].to_numpy(dtype=float)
     x = frame[predictors].to_numpy(dtype=float)
+    rep.log(f"{label}: fitting on {len(y)} players, {x.shape[1]} predictors")
     fit = ols(y, x)
     t = float(fit["beta"][1] / fit["se"][1])
     p = float(2 * stats.t.sf(abs(t), fit["dof"]))
+    rep.log(f"{label}: bootstrapping {N_BOOTSTRAP:,} player-level resamples")
     boot = bootstrap_beta(y, x, 0, rng)
+    rep.log(f"{label}: bootstrap done, running the leave-one-class-out validation")
     vif = variance_inflation(x, 0)
     mde = minimum_detectable_effect(y, x, 0)
     nested = nested_test(y, x[:, 1:], x) if x.shape[1] > 1 else {}
@@ -585,8 +641,12 @@ def main() -> dict[str, Any]:
     rng = np.random.default_rng(RANDOM_SEED)
     rep = Report()
     root = discover_root()
+    rep.line("=" * 78)
     rep.line(f"CONFIRMATORY TEST / TEST CONFIRMATOIRE - {datetime.now():%Y-%m-%d %H:%M:%S}")
     rep.line("Protocol frozen 2026-12-16 in docs/decisions.md. This script runs ONCE.")
+    rep.line(f"{TOTAL_STEPS} steps | bootstrap draws: {N_BOOTSTRAP:,} | seed: {RANDOM_SEED}")
+    rep.line(f"Log written live to: {RUN_LOG}")
+    rep.line("=" * 78)
     rep.line("ROOT:", root)
     rep.line("FILES:", sorted(os.path.basename(f) for f in glob.glob(os.path.join(root, "*.csv"))))
 
@@ -692,9 +752,13 @@ def main() -> dict[str, Any]:
 
     total = time.perf_counter() - t0
     rep.put("total_seconds", round(total, 1))
-    rep.line(f"\nFINISHED / TERMINE at {datetime.now():%H:%M:%S} - total {total:.1f} s ({total / 60:.1f} min)")
+    rep.timing_summary()
+    rep.line("=" * 78)
+    rep.line(f"FINISHED / TERMINE at {datetime.now():%H:%M:%S}"
+             f" - total {total:.1f} s ({total / 60:.1f} min)")
+    rep.line("=" * 78)
     rep.save()
-    rep.line("Saved:", RESULTS_JSON, "and", RESULTS_TXT)
+    rep.line("Saved:", RESULTS_JSON, ",", RESULTS_TXT, "and", RUN_LOG)
     return rep.data
 
 
