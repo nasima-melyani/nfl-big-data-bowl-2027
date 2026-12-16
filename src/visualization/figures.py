@@ -55,11 +55,57 @@ def save(fig: plt.Figure, name: str) -> str:
     return path
 
 
-def figure_effect_with_interval(results: dict, name: str = "fig4_confirmatory_effect") -> str:
-    """The confirmatory coefficients with their bootstrap intervals.
+# Models drawn in each panel: (key in results.json, label, is_confirmatory).
+SPEED_MODELS: tuple[tuple[str, str, bool], ...] = (
+    ("h1", "H1 (primary)", True),
+    ("sensitivity_h1_no_draft", "Without draft position", False),
+)
+CUSHION_MODELS: tuple[tuple[str, str, bool], ...] = (
+    ("h2", "H2 (secondary)", True),
+    ("sensitivity_h2_no_draft", "Without draft position", False),
+    ("placebo_short_pass", "Placebo: short passes", False),
+    ("secondary_seasons_2_3", "Seasons 2 and 3 (same receivers)", False),
+)
 
-    The interval is the point of this figure, not the estimate: with a variance
-    inflation factor near eight, the width is the result as much as the centre.
+
+def _forest_panel(ax: plt.Axes, results: dict, models: tuple, title: str, unit: str) -> None:
+    """Draw one panel of coefficients with their bootstrap intervals.
+
+    Args:
+        ax: Axes to draw on.
+        results: Output of load_results.
+        models: Rows to draw, as (key, label, is_confirmatory).
+        title: Panel title.
+        unit: Unit of the coefficient, used as the x label.
+    """
+    rows = [(key, label, main) for key, label, main in models if key in results]
+    for i, (key, label, main) in enumerate(rows):
+        boot = results[key]["bootstrap"]
+        colour = ACCENT if main else INK
+        ax.errorbar(boot["estimate"], i,
+                    xerr=[[boot["estimate"] - boot["ci_low"]], [boot["ci_high"] - boot["estimate"]]],
+                    fmt="o" if main else "s", color=colour, ecolor=colour, elinewidth=1.6,
+                    capsize=4, markersize=7 if main else 5.5,
+                    markerfacecolor=colour if main else "white", markeredgewidth=1.4)
+        ax.annotate(f"{boot['estimate']:+.2f}  [{boot['ci_low']:+.2f}, {boot['ci_high']:+.2f}]",
+                    (boot["ci_high"], i), xytext=(8, 0), textcoords="offset points",
+                    va="center", fontsize=8, color=INK)
+    ax.axvline(0, color=MUTED, linewidth=1, linestyle="--")
+    ax.set_yticks(range(len(rows)), [f"{label}\nn = {results[key]['n']}" for key, label, _ in rows],
+                  fontsize=8.5)
+    ax.set_ylim(len(rows) - 0.5, -0.5)
+    ax.set_title(title, fontsize=10, loc="left", color=INK)
+    ax.set_xlabel(unit, fontsize=8.5)
+    ax.margins(x=0.45)
+    ax.spines[["top", "right"]].set_visible(False)
+
+
+def figure_effect_with_interval(results: dict, name: str = "fig4_confirmatory_effect") -> str:
+    """The confirmatory coefficients and their checks, with 95% bootstrap intervals.
+
+    The two outcomes have different units, so each gets its own panel and its own axis.
+    The interval is the point of this figure, not the estimate: with a variance inflation
+    factor near eight, the width is the result as much as the centre.
 
     Args:
         results: Output of load_results.
@@ -68,24 +114,50 @@ def figure_effect_with_interval(results: dict, name: str = "fig4_confirmatory_ef
     Returns:
         The path written.
     """
-    labels, centres, lows, highs = [], [], [], []
-    for key, title in (("h1", "H1: game top speed"), ("h2", "H2: pre-snap cushion")):
-        if key not in results:
-            continue
-        boot = results[key]["bootstrap"]
-        labels.append(f"{title}\n(n = {results[key]['n']}, {results[key]['units']})")
-        centres.append(boot["estimate"])
-        lows.append(boot["estimate"] - boot["ci_low"])
-        highs.append(boot["ci_high"] - boot["estimate"])
+    fig, (left, right) = plt.subplots(1, 2, figsize=(11, 3.6),
+                                      gridspec_kw={"width_ratios": [1, 1.35]})
+    _forest_panel(left, results, SPEED_MODELS, "Game top speed", "yd/s of game top speed per 1 yd/s of sensor peak speed")
+    _forest_panel(right, results, CUSHION_MODELS, "Pre-snap cushion", "yd of cushion per 1 yd/s of sensor peak speed")
+    fig.suptitle("Effect of Combine sensor peak speed, holding the 40-yard time fixed (95% bootstrap interval)",
+                 fontsize=10.5, x=0.01, ha="left", color=INK)
+    fig.tight_layout()
+    return save(fig, name)
 
-    fig, ax = plt.subplots(figsize=(7.5, 3.2))
-    ax.errorbar(centres, range(len(centres)), xerr=[lows, highs], fmt="o",
-                color=ACCENT, ecolor=INK, elinewidth=1.4, capsize=5, markersize=7)
-    ax.axvline(0, color=MUTED, linewidth=1, linestyle="--")
-    ax.set_yticks(range(len(labels)), labels, fontsize=9)
-    ax.set_xlabel("Effect of Combine sensor peak speed, per yd/s, with 95% interval", fontsize=9)
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.set_ylim(-0.6, len(labels) - 0.4)
+
+def figure_class_stability(results: dict, name: str = "fig5_class_stability") -> str:
+    """The sensor coefficient when each draft class is left out in turn.
+
+    Args:
+        results: Output of load_results.
+        name: File name without extension.
+
+    Returns:
+        The path written.
+    """
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.2), sharey=False)
+    for ax, key, title in ((axes[0], "h1", "H1: game top speed"), (axes[1], "h2", "H2: pre-snap cushion")):
+        block = results[key]
+        classes = block["leave_one_class_out"]
+        xs = [str(c["held_out_class"]) for c in classes]
+        ys = [c["beta_without_this_class"] for c in classes]
+        colour = ACCENT if key == "h1" else INK
+        ax.axhline(block["beta"], color=colour, linewidth=1, linestyle=":")
+        ax.axhline(0, color=MUTED, linewidth=1, linestyle="--")
+        ax.plot(xs, ys, "o", color=colour, markersize=7)
+        for x, y in zip(xs, ys):
+            below = y < block["beta"]
+            ax.annotate(f"{y:+.2f}", (x, y), xytext=(0, -16 if below else 9),
+                        textcoords="offset points", ha="center", fontsize=8.5, color=INK)
+        ax.set_title(title, fontsize=10, loc="left", color=INK)
+        ax.set_xlabel("Draft class left out", fontsize=8.5)
+        ax.set_ylabel("Sensor coefficient without that class", fontsize=8.5)
+        ax.text(0.98, 0.97, f"all classes: {block['beta']:+.2f} (dotted line)", transform=ax.transAxes,
+                ha="right", va="top", fontsize=8, color=INK)
+        top = max(max(ys), block["beta"], 0)
+        ax.set_ylim(min(min(ys), 0) - 0.1, top * 1.25 + 0.1)
+        ax.margins(x=0.25)
+        ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
     return save(fig, name)
 
 
@@ -118,7 +190,8 @@ def figure_sensor_vs_stopwatch(results: dict, name: str = "fig3_sensor_vs_stopwa
 def main() -> None:
     """Draw every figure the writeup needs."""
     results = load_results()
-    for path in (figure_sensor_vs_stopwatch(results), figure_effect_with_interval(results)):
+    for path in (figure_sensor_vs_stopwatch(results), figure_effect_with_interval(results),
+                 figure_class_stability(results)):
         print(f"wrote {path}")
 
 
