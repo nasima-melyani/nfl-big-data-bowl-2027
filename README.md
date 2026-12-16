@@ -1,0 +1,76 @@
+# NFL Big Data Bowl 2027 — what the Combine sensors add to the stopwatch
+
+**Open Track entry.** Links 10 Hz NFL Combine tracking to regular-season game performance
+for wide receivers and tight ends.
+
+## The question
+
+The official 40-yard dash time is public and discussed everywhere. The peak speed a player
+actually reaches during that same run, recorded by the Combine sensors, is not. The two are
+correlated at -0.92, so the sensor carries about 15 percent of information the stopwatch
+does not. Two questions follow, in this order:
+
+- **H1 (primary).** Does the sensor's peak speed predict the top speed a receiver actually
+  reaches in games, over and above the official 40-yard time?
+- **H2 (secondary).** Do defences set their pre-snap cushion by the stopwatch, or by the
+  speed the sensor measured?
+
+H1 comes first because H2 only means something once the sensor's extra information is shown
+to predict something on the field.
+
+## Status
+
+The protocol was frozen in `docs/decisions.md` on 2026-12-16, before any Combine-to-game
+test was computed. The confirmatory test runs exactly once, from
+`src/models/confirmatory.py`. A null result is published as the main result.
+
+## What this repository is careful about
+
+- **One source of numbers.** Every figure in the writeup, the notebook and the slides is read
+  from `results/results.json`. No number is typed by hand.
+- **The receiver is the unit of analysis, never the play.** Each receiver has one Combine
+  value; the 19,377 plays estimate his mean, they do not add receivers to compare. Treating
+  plays as the sample size would imply roughly 400 times more precision than exists.
+- **Failures are kept.** `docs/validation_log.md` records every check, including the six
+  measures that were abandoned. They are what justifies the final design.
+- **A declared weakness.** The two predictors share 85 percent of their variance, giving a
+  variance inflation factor near 8. For that coefficient the design carries the precision of
+  about ten players, not 78. This was computed and declared before the test.
+
+## Layout
+
+```text
+config/config.py            every threshold and rule, defined once
+data/                       empty; competition data is not redistributed
+docs/decisions.md           the frozen protocol
+docs/validation_log.md      every check, with its date and outcome
+docs/writeup.md             the final writeup
+notebooks/                  the public Kaggle notebook
+results/results.json        the single source of every published number
+src/data/loaders.py         reading the tables and the tracking, in chunks
+src/data/filters.py         every exclusion rule, defined once
+src/features/kinematics.py  distances, speeds and turn angles from x and y
+src/features/combine.py     Combine-side measures
+src/features/game.py        game-side measures
+src/models/reliability.py   split-half and test-retest
+src/models/variance.py      variance decomposition
+src/models/confirmatory.py  the single confirmatory test
+src/visualization/figures.py figures, drawn only from results.json
+tests/                      checks of the measures on known cases
+```
+
+## Reproducing
+
+```bash
+pip install -r requirements.txt
+export NFL_DATA_ROOT=/path/to/the/competition/csv/files
+python -m pytest tests -q
+python -m src.models.confirmatory
+python -m src.visualization.figures
+```
+
+On Kaggle, set nothing: the data folder is found automatically under `/kaggle/input`.
+
+## Data
+
+Not included, per the competition rules. See `data/README.md`.
