@@ -29,7 +29,7 @@ test was computed. The confirmatory test runs exactly once, from
 - **One source of numbers.** Every figure in the writeup, the notebook and the slides is read
   from `results/results.json`. No number is typed by hand.
 - **The receiver is the unit of analysis, never the play.** Each receiver has one Combine
-  value; the 19,377 plays estimate his mean, they do not add receivers to compare. Treating
+  value; the plays estimate his mean, they do not add receivers to compare. Treating
   plays as the sample size would imply roughly 400 times more precision than exists.
 - **Failures are kept.** `docs/validation_log.md` records every check, including the six
   measures that were abandoned. They are what justifies the final design.
