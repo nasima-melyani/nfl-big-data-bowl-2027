@@ -74,3 +74,7 @@ On Kaggle, set nothing: the data folder is found automatically under `/kaggle/in
 ## Data
 
 Not included, per the competition rules. See `data/README.md`.
+
+## Kaggle environment
+
+Study 2 confirmatory run (Kaggle notebook, 17 December 2026): Python 3.13.18, pandas 2.3.3, numpy 2.1.3, scipy 1.16.3, matplotlib 3.10.0. `requirements.txt` lists minimum versions only.
