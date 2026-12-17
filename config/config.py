@@ -10,6 +10,7 @@ import os
 DATA_ROOT: str | None = os.environ.get("NFL_DATA_ROOT")
 RESULTS_JSON: str = os.environ.get("NFL_RESULTS_JSON", "results/results.json")
 RESULTS_TXT: str = os.environ.get("NFL_RESULTS_TXT", "results/results_report.txt")
+EXPLORATORY_JSON: str = os.environ.get("NFL_EXPLORATORY_JSON", "results/exploratory.json")
 FIGURES_DIR: str = os.environ.get("NFL_FIGURES_DIR", "results/figures")
 
 # ----------------------------------------------------------------------------- reproducibility

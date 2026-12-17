@@ -11,7 +11,7 @@ import os
 import matplotlib
 import matplotlib.pyplot as plt
 
-from config.config import FIGURES_DIR, RESULTS_JSON
+from config.config import EXPLORATORY_JSON, FIGURES_DIR, RESULTS_JSON
 
 matplotlib.use("Agg")
 
@@ -100,7 +100,7 @@ def _forest_panel(ax: plt.Axes, results: dict, models: tuple, title: str, unit: 
     ax.spines[["top", "right"]].set_visible(False)
 
 
-def figure_effect_with_interval(results: dict, name: str = "fig4_confirmatory_effect") -> str:
+def figure_effect_with_interval(results: dict, name: str = "fig2_confirmatory_effect") -> str:
     """The confirmatory coefficients and their checks, with 95% bootstrap intervals.
 
     The two outcomes have different units, so each gets its own panel and its own axis.
@@ -124,7 +124,7 @@ def figure_effect_with_interval(results: dict, name: str = "fig4_confirmatory_ef
     return save(fig, name)
 
 
-def figure_class_stability(results: dict, name: str = "fig5_class_stability") -> str:
+def figure_class_stability(results: dict, name: str = "fig3_class_stability") -> str:
     """The sensor coefficient when each draft class is left out in turn.
 
     Args:
@@ -161,7 +161,7 @@ def figure_class_stability(results: dict, name: str = "fig5_class_stability") ->
     return save(fig, name)
 
 
-def figure_sensor_vs_stopwatch(results: dict, name: str = "fig3_sensor_vs_stopwatch") -> str:
+def figure_sensor_vs_stopwatch(results: dict, name: str = "fig1_sensor_vs_stopwatch") -> str:
     """How much the sensor and the stopwatch overlap, as a single annotated bar.
 
     Args:
@@ -187,11 +187,92 @@ def figure_sensor_vs_stopwatch(results: dict, name: str = "fig3_sensor_vs_stopwa
     return save(fig, name)
 
 
+def figure_added_variable(exploratory: dict, name: str = "fig4_added_variable") -> str:
+    """The part of the sensor the stopwatch does not explain, against game top speed.
+
+    Both axes are residuals after removing the 40-yard time, draft pick and undrafted
+    status. The slope of the line is the confirmatory H1 coefficient. Receivers carry
+    anonymous ids and no label, so no point can be read as a named player.
+
+    Args:
+        exploratory: Output of load_exploratory.
+        name: File name without extension.
+
+    Returns:
+        The path written.
+    """
+    block = exploratory["added_variable"]
+    xs = [p["x"] for p in block["points"]]
+    ys = [p["y"] for p in block["points"]]
+    lo, hi = min(xs), max(xs)
+    fig, ax = plt.subplots(figsize=(6.4, 4.4))
+    ax.scatter(xs, ys, s=26, facecolors="white", edgecolors=INK, linewidths=1.1, zorder=3)
+    ax.plot([lo, hi], [block["slope"] * lo, block["slope"] * hi], color=ACCENT, linewidth=2.2, zorder=4)
+    ax.axhline(0, color=MUTED, linewidth=0.8, linestyle="--")
+    ax.axvline(0, color=MUTED, linewidth=0.8, linestyle="--")
+    ax.set_xlabel("Sensor peak speed not explained by 40 time and draft position (yd/s)", fontsize=8.5)
+    ax.set_ylabel("Game top speed not explained by the same (yd/s)", fontsize=8.5)
+    ax.set_title(f"n = {block['n']} rookie receivers; line slope {block['slope']:+.2f} (the H1 coefficient)",
+                 fontsize=9.5, loc="left", color=INK)
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    return save(fig, name)
+
+
+def figure_out_of_class(exploratory: dict, name: str = "fig5_out_of_class_error") -> str:
+    """Prediction error on a draft class the model never saw, without and with the sensor.
+
+    Args:
+        exploratory: Output of load_exploratory.
+        name: File name without extension.
+
+    Returns:
+        The path written.
+    """
+    block = exploratory["out_of_class"]
+    rows = [(f"Class {year}", v["rmse_without_sensor"], v["rmse_with_sensor"], v["n"])
+            for year, v in sorted(block["per_class"].items())]
+    rows.append(("All three", block["rmse_without_sensor"], block["rmse_with_sensor"], block["n"]))
+    fig, ax = plt.subplots(figsize=(7, 3.2))
+    for i, (label, without, with_, n) in enumerate(rows):
+        ax.plot([without, with_], [i, i], color=MUTED, linewidth=1.6, zorder=2)
+        ax.plot(without, i, "o", markerfacecolor="white", markeredgecolor=INK, markersize=8, zorder=3)
+        ax.plot(with_, i, "o", color=ACCENT, markersize=8, zorder=3)
+    ax.set_yticks(range(len(rows)), [f"{label}\nn = {n}" for label, _, _, n in rows], fontsize=8.5)
+    ax.set_ylim(len(rows) - 0.5, -0.5)
+    ax.set_xlabel("Prediction error (RMSE, yd/s): hollow = without the sensor, filled = with it", fontsize=8.5)
+    ax.set_title("Error on a draft class left out of the fit", fontsize=10, loc="left", color=INK)
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    return save(fig, name)
+
+
+def load_exploratory(path: str = EXPLORATORY_JSON) -> dict | None:
+    """Read the exploratory results if the follow-up has been run.
+
+    Args:
+        path: Location of exploratory.json.
+
+    Returns:
+        The parsed tree, or None when the file does not exist.
+    """
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
 def main() -> None:
     """Draw every figure the writeup needs."""
     results = load_results()
-    for path in (figure_sensor_vs_stopwatch(results), figure_effect_with_interval(results),
-                 figure_class_stability(results)):
+    paths = [figure_sensor_vs_stopwatch(results), figure_effect_with_interval(results),
+             figure_class_stability(results)]
+    exploratory = load_exploratory()
+    if exploratory is None:
+        print("no exploratory.json: the two exploratory figures were not drawn")
+    else:
+        paths += [figure_added_variable(exploratory), figure_out_of_class(exploratory)]
+    for path in paths:
         print(f"wrote {path}")
 
 
