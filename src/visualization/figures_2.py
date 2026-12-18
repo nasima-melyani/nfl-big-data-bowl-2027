@@ -41,7 +41,7 @@ SLOPE_TOL: float = 1e-9
 CORR_TOL: float = 5.1e-5  # the audit stores correlations rounded to 4 decimals
 DPI: int = 200
 FOREST_ROWS: tuple = (
-    ("Primary model (H1)", "primary"),
+    ("Primary model", "primary"),
     ("40-yard sensor peak (R1)", "R1_forty_sensor_peak"),
     ("Without draft terms (R3)", "R3_lean_no_draft_terms"),
     ("Defensive line only (R5)", "R5_dl_only"),
